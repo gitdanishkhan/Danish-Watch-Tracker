@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>In Stock — Watch Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #14161a;
+    --panel: #1c1f24;
+    --panel-border: #2a2e35;
+    --dial: #ede8dc;
+    --brass: #b8925a;
+    --in-stock: #5c9575;
+    --out-stock: #b4472e;
+    --unknown: #7a828c;
+    --text-dim: #9aa0a8;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--dial);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+  }
+  .case{
+    max-width:780px;
+    margin:0 auto;
+    padding:48px 24px 80px;
+  }
+  header{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    border-bottom:1px solid var(--panel-border);
+    padding-bottom:20px;
+    margin-bottom:32px;
+  }
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:34px;
+    letter-spacing:-0.01em;
+    margin:0;
+  }
+  h1 span{ color:var(--brass); }
+  .tagline{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--text-dim);
+  }
+  .config{
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    border-radius:10px;
+    padding:16px 18px;
+    margin-bottom:28px;
+    font-size:13px;
+    color:var(--text-dim);
+  }
+  .config input{
+    background:#14161a;
+    border:1px solid var(--panel-border);
+    color:var(--dial);
+    padding:8px 10px;
+    border-radius:6px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    width:220px;
+    margin:0 6px;
+  }
+  .config button{
+    background:var(--brass);
+    color:#14161a;
+    border:none;
+    padding:8px 14px;
+    border-radius:6px;
+    font-weight:600;
+    font-size:12px;
+    cursor:pointer;
+  }
+  .card{
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    border-radius:12px;
+    padding:20px 22px;
+    margin-bottom:14px;
+  }
+  .card-title{
+    font-family:'Fraunces', serif;
+    font-size:19px;
+    font-weight:600;
+    margin:0 0 12px 0;
+  }
+  .row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:9px 0;
+    border-top:1px solid var(--panel-border);
+  }
+  .row:first-of-type{ border-top:none; }
+  .site-name{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-size:14px;
+  }
+  .jewel{
+    width:11px; height:11px;
+    border-radius:50%;
+    flex-shrink:0;
+    box-shadow: inset 0 0 0 2px rgba(0,0,0,0.25);
+  }
+  .jewel.in_stock{ background:var(--in-stock); }
+  .jewel.out_of_stock{ background:var(--out-stock); }
+  .jewel.unknown, .jewel.error{ background:var(--unknown); }
+  .state-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+  }
+  .state-label.in_stock{ color:var(--in-stock); }
+  .state-label.out_of_stock{ color:var(--out-stock); }
+  .state-label.unknown, .state-label.error{ color:var(--unknown); }
+  a.site-link{
+    color:var(--text-dim);
+    text-decoration:none;
+    font-size:12px;
+  }
+  a.site-link:hover{ color:var(--brass); }
+  .checked-at{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    color:var(--text-dim);
+    margin-top:2px;
+  }
+  .empty{
+    color:var(--text-dim);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    text-align:center;
+    padding:60px 0;
+  }
+  footer{
+    text-align:center;
+    color:var(--text-dim);
+    font-size:11px;
+    font-family:'IBM Plex Mono', monospace;
+    margin-top:40px;
+  }
+</style>
+</head>
+<body>
+<div class="case">
+  <header>
+    <div>
+      <h1>In <span>Stock</span></h1>
+      <div class="tagline">Watch availability, checked every 30 min</div>
+    </div>
+  </header>
+
+  <div class="config" id="configBox">
+    GitHub repo:
+    <input id="ghUser" placeholder="your-username" />
+    <input id="ghRepo" placeholder="watch-tracker" />
+    <button onclick="saveConfig()">Load</button>
+  </div>
+
+  <div id="cards"></div>
+  <footer>Add or remove watches by editing <code>watches.json</code> in your repo.</footer>
+</div>
+
+<script>
+function saveConfig(){
+  const user = document.getElementById('ghUser').value.trim();
+  const repo = document.getElementById('ghRepo').value.trim();
+  if(!user || !repo) return;
+  localStorage.setItem('wt_user', user);
+  localStorage.setItem('wt_repo', repo);
+  loadStatus();
+}
+
+function timeAgo(iso){
+  if(!iso) return 'never';
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const mins = Math.round(diffMs/60000);
+  if(mins < 1) return 'just now';
+  if(mins < 60) return mins + 'm ago';
+  const hrs = Math.round(mins/60);
+  return hrs + 'h ago';
+}
+
+function labelFor(state){
+  return {
+    in_stock: 'In stock',
+    out_of_stock: 'Out of stock',
+    unknown: 'Unclear',
+    error: 'Check failed'
+  }[state] || 'Unchecked';
+}
+
+async function loadStatus(){
+  const user = localStorage.getItem('wt_user');
+  const repo = localStorage.getItem('wt_repo');
+  const cards = document.getElementById('cards');
+
+  if(!user || !repo){
+    cards.innerHTML = '<div class="empty">Enter your GitHub username and repo above, then click Load.</div>';
+    return;
+  }
+
+  document.getElementById('ghUser').value = user;
+  document.getElementById('ghRepo').value = repo;
+
+  const base = `https://raw.githubusercontent.com/${user}/${repo}/main/`;
+  cards.innerHTML = '<div class="empty">Loading…</div>';
+
+  try{
+    const [statusRes, watchesRes] = await Promise.all([
+      fetch(base + 'status.json?t=' + Date.now()),
+      fetch(base + 'watches.json?t=' + Date.now())
+    ]);
+    const status = await statusRes.json();
+    const watches = await watchesRes.json();
+
+    if(!watches.length){
+      cards.innerHTML = '<div class="empty">No watches configured yet. Add some to watches.json.</div>';
+      return;
+    }
+
+    cards.innerHTML = watches.map(w => {
+      const sites = w.urls.map(u => {
+        const entry = (status[w.name] || {})[u.site] || {};
+        const state = entry.state || 'unknown';
+        return `
+          <div class="row">
+            <div>
+              <div class="site-name">
+                <span class="jewel ${state}"></span>
+                <a class="site-link" href="${u.url}" target="_blank" rel="noopener">${u.site}</a>
+              </div>
+              <div class="checked-at">checked ${timeAgo(entry.checked_at)}</div>
+            </div>
+            <span class="state-label ${state}">${labelFor(state)}</span>
+          </div>
+        `;
+      }).join('');
+      return `<div class="card"><div class="card-title">${w.name}</div>${sites}</div>`;
+    }).join('');
+  }catch(e){
+    cards.innerHTML = '<div class="empty">Could not load status.json — check the repo name is correct and public.</div>';
+  }
+}
+
+window.addEventListener('DOMContentLoaded', loadStatus);
+</script>
+</body>
+</html>

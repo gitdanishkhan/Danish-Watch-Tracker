@@ -1,0 +1,16 @@
+[
+  {
+    "name": "Titan Edge Ceramic 1740QM01",
+    "urls": [
+      { "site": "Titan", "url": "https://www.titan.co.in/example-product-page" },
+      { "site": "Amazon.in", "url": "https://www.amazon.in/dp/EXAMPLE" }
+    ]
+  },
+  {
+    "name": "Casio Edifice EFR-556",
+    "urls": [
+      { "site": "Casio India", "url": "https://www.casio.com/in/watches/edifice/example" },
+      { "site": "Flipkart", "url": "https://www.flipkart.com/example-product" }
+    ]
+  }
+]
